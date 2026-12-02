@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/profile", "destination": "/api/auth/profile" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

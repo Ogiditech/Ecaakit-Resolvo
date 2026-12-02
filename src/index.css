@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens (RGB triplets so Tailwind alpha modifiers work) */
+:root {
+  --bg: 246 245 251;
+  --surface: 255 255 255;
+  --elevated: 240 238 250;
+  --line: 124 112 168;
+  --ink: 22 19 38;
+  --muted: 104 98 128;
+  --glass: 255 255 255;
+  --glass-alpha: 0.72;
+}
+
+.dark {
+  --bg: 9 8 18;
+  --surface: 20 18 34;
+  --elevated: 30 27 50;
+  --line: 160 150 210;
+  --ink: 240 238 250;
+  --muted: 152 146 180;
+  --glass: 26 23 44;
+  --glass-alpha: 0.55;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  h1, h2, h3, h4 { @apply font-display tracking-tight; }
+  ::selection { background: rgb(139 92 246 / 0.35); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--line) / 0.25); border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  .glass {
+    background: rgb(var(--glass) / var(--glass-alpha));
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgb(var(--line) / 0.14);
+    @apply rounded-2xl shadow-soft;
+  }
+  .text-gradient {
+    background: linear-gradient(100deg, #a78bfa 0%, #8b5cf6 35%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[.97] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn text-white;
+    background: linear-gradient(110deg, #7c3aed, #8b5cf6 45%, #0ea5e9);
+    box-shadow: 0 8px 24px -8px rgb(139 92 246 / 0.7);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 10px 32px -6px rgb(139 92 246 / 0.85); }
+  .btn-ghost {
+    @apply btn text-ink;
+    background: rgb(var(--line) / 0.08);
+    border: 1px solid rgb(var(--line) / 0.15);
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgb(var(--line) / 0.15); }
+  .input {
+    @apply w-full rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition;
+    background: rgb(var(--line) / 0.07);
+    border: 1px solid rgb(var(--line) / 0.16);
+  }
+  .input:focus { border-color: rgb(139 92 246 / 0.7); box-shadow: 0 0 0 4px rgb(139 92 246 / 0.15); }
+  .chip {
+    @apply inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition whitespace-nowrap;
+    border: 1px solid rgb(var(--line) / 0.16);
+    color: rgb(var(--muted));
+  }
+  .chip:hover { color: rgb(var(--ink)); border-color: rgb(var(--line) / 0.35); }
+  .chip-active {
+    color: #fff !important;
+    border-color: transparent !important;
+    background: linear-gradient(110deg, #7c3aed, #0ea5e9);
+  }
+  .label { @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-muted; }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem); }
+}
+
+/* Ambient background glows */
+.ambient::before,
+.ambient::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  opacity: 0.35;
+}
+.ambient::before { top: -25vmax; left: -15vmax; background: radial-gradient(circle, #7c3aed 0%, transparent 65%); }
+.ambient::after { bottom: -30vmax; right: -20vmax; background: radial-gradient(circle, #0ea5e9 0%, transparent 65%); opacity: 0.22; }
+html:not(.dark) .ambient::before { opacity: 0.18; }
+html:not(.dark) .ambient::after { opacity: 0.12; }
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgb(var(--line) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line) / 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.recharts-tooltip-wrapper { outline: none; }
+
+/* Light mode: the pale accent text tuned for the dark theme is too faint on white,
+   so use deeper shades of the same hues (WCAG AA contrast). */
+html:not(.dark) .text-violet-300,
+html:not(.dark) .text-violet-400 { color: #6d28d9; }
+html:not(.dark) .text-sky-400 { color: #0369a1; }
+html:not(.dark) .text-emerald-300,
+html:not(.dark) .text-emerald-400 { color: #047857; }
+html:not(.dark) .text-amber-300,
+html:not(.dark) .text-amber-400 { color: #b45309; }
+html:not(.dark) .text-rose-300,
+html:not(.dark) .text-rose-400 { color: #be123c; }
+/* Star icons keep their gold fill; only text colours change. */
+html:not(.dark) svg.fill-amber-400 { color: #f59e0b; }

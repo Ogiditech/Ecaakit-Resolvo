@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Sparkles, RefreshCw, Pencil, CornerDownLeft, X, AlertCircle, Info } from 'lucide-react';
+import { api } from '../../lib/api';
+
+// Asks /api/suggest-reply (Gemini on the server) for a draft based on the saved conversation,
+// and records what the agent did with it: inserted, edited or discarded.
+export default function AISuggestion({ ticketRef, category, onInsert, onError, onNotice }) {
+  const [state, setState] = useState('idle'); // idle | loading | ready
+  const [attempt, setAttempt] = useState(0);
+  const [suggestion, setSuggestion] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+
+  const record = (id, action) => api('/suggest-reply', { method: 'PATCH', body: { id, action } }).catch(() => {});
+
+  const run = async (nextAttempt) => {
+    if (suggestion) record(suggestion.id, 'discarded');
+    setState('loading');
+    setEditing(false);
+    try {
+      const res = await api('/suggest-reply', { method: 'POST', body: { ticketId: ticketRef, attempt: nextAttempt } });
+      setSuggestion(res);
+      setText(res.text);
+      setAttempt(nextAttempt);
+      setState('ready');
+      if (res.fallback && res.notice) onNotice?.(res.notice);
+    } catch (err) {
+      setSuggestion(null);
+      setState('idle');
+      onError(err.status === 401 ? err.message : "We couldn't reach the AI assistant just now. You can still reply manually.");
+    }
+  };
+
+  const close = () => {
+    if (suggestion) record(suggestion.id, 'discarded');
+    setSuggestion(null);
+    setState('idle');
+  };
+
+  const insert = () => {
+    const edited = text.trim() !== suggestion.text.trim();
+    record(suggestion.id, edited ? 'edited' : 'inserted');
+    onInsert(text, suggestion.id);
+    setSuggestion(null);
+    setState('idle');
+  };
+
+  return (
+    <div>
+      <AnimatePresence mode="wait">
+        {state === 'idle' && (
+          <motion.button
+            key="btn"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => run(0)}
+            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl border border-violet-400/30 bg-violet-500/10 px-3.5 py-2 text-xs font-semibold text-violet-300 transition hover:bg-violet-500/20"
+          >
+            <span className="absolute inset-0 animate-shimmer bg-[linear-gradient(110deg,transparent_25%,rgba(167,139,250,.25)_50%,transparent_75%)] bg-[length:200%_100%]" />
+            <Sparkles size={14} className="relative transition group-hover:rotate-12" />
+            <span className="relative">AI Suggested Reply</span>
+          </motion.button>
+        )}
+
+        {state === 'loading' && (
+          <motion.div key="loading" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border border-violet-400/25 bg-violet-500/5 p-3">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-violet-300">
+              <Sparkles size={14} className="animate-pulse" /> Reading the conversation and drafting a reply for this {category.toLowerCase()} case…
+            </p>
+            {[90, 75, 60].map((w) => (
+              <div key={w} className="mb-1.5 h-2.5 animate-shimmer rounded bg-[linear-gradient(90deg,rgb(var(--line)/.08),rgb(var(--line)/.2),rgb(var(--line)/.08))] bg-[length:200%_100%]" style={{ width: `${w}%` }} />
+            ))}
+          </motion.div>
+        )}
+
+        {state === 'ready' && suggestion && (
+          <motion.div key="ready" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border border-violet-400/30 bg-gradient-to-br from-violet-500/10 to-sky-500/5 p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <Sparkles size={14} className="text-violet-400" />
+              <span className="text-xs font-semibold text-violet-300">AI Suggested Reply</span>
+              <span className="text-[10px] text-muted">· {suggestion.fallback ? 'sample' : suggestion.model}</span>
+              <button onClick={close} className="ml-auto text-muted hover:text-ink" aria-label="Dismiss suggestion">
+                <X size={15} />
+              </button>
+            </div>
+            {editing ? (
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} className="input resize-none text-sm" autoFocus />
+            ) : (
+              <p className="text-sm leading-relaxed">{text}</p>
+            )}
+            <p className={`mt-2 flex items-center gap-1 text-[10px] ${suggestion.fallback ? 'text-amber-400' : 'text-muted'}`}>
+              {suggestion.fallback ? <Info size={11} /> : <AlertCircle size={11} />}
+              {suggestion.fallback ? 'Sample reply (live AI unavailable)' : 'AI-generated by Gemini'}, review before sending
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={insert} className="btn-primary !px-3 !py-1.5 text-xs">
+                <CornerDownLeft size={13} /> Insert
+              </button>
+              <button onClick={() => setEditing((e) => !e)} className="btn-ghost !px-3 !py-1.5 text-xs">
+                <Pencil size={13} /> {editing ? 'Done editing' : 'Edit'}
+              </button>
+              <button onClick={() => run(attempt + 1)} className="btn-ghost !px-3 !py-1.5 text-xs">
+                <RefreshCw size={13} /> Regenerate
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
